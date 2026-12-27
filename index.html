@@ -1,15 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-K6SPCN20DE"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-K6SPCN20DE');
-</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>花鳥風月、そして魚と虫。へんを見れば、なかまがわかる。</title>
@@ -546,8 +537,19 @@
     .radical-row .radical-card{border-right:none;}
     .radical-card{min-height:200px;padding:26px 16px 24px;}
   }
+  [data-mina-consent]:empty, [data-mina-consent] [hidden]{display:none!important}
+  [data-mina-consent]{width:100%;max-width:32rem;text-align:center;font-size:.88rem;overflow-wrap:anywhere}
+  [data-mina-consent] .mina-choice{
+    color:var(--ink);background:var(--paper);font:inherit;line-height:1.6;
+    max-width:100%;min-height:44px;padding:8px 12px;border:1px solid currentColor;cursor:pointer;
+  }
+  [data-mina-consent] .mina-choice:disabled{color:#65625b;cursor:default}
+  [data-mina-consent] :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+  [data-mina-consent] .mina-details{display:block;margin:1em auto 0}
+  [data-mina-consent] label{display:block;padding:10px 0;cursor:pointer}
+  [data-mina-consent] input{width:1.3em;height:1.3em;vertical-align:middle;accent-color:var(--ink)}
 </style>
-<script>(function(){'use strict';if(window.NaoyamanAnalytics)return;var schemas={creator_site_visit:['target_site'],quiz_start:['quiz_mode'],quiz_answer:[],quiz_timeout:[],quiz_complete:[],quiz_restart:[],encyclopedia_expand:[],reading_mode_select:['reading_mode'],encyclopedia_navigate:['content_group'],walk_filter:['filter_group'],video_open:[],video_seek_request:['position_seconds'],catalog_filter:['filter_group'],music_play:['item_id'],music_pause:['item_id'],music_complete:['item_id'],music_filter:['filter_group'],art_display_open:[],share:['method','content_type']};window.NaoyamanAnalytics={track:function(name,values){try{if(location.hostname!=='djnaoyaman.github.io'||typeof window.gtag!=='function'||!schemas[name])return;var p={send_to:'G-K6SPCN20DE',transport_type:'beacon',page_location:location.origin+location.pathname,page_referrer:document.referrer.split(/[?#]/)[0]};schemas[name].forEach(function(k){var v=(values||{})[k];if(typeof v==='number'&&Number.isFinite(v))p[k]=v;else if(typeof v==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(v))p[k]=v;});window.gtag('event',name,p);}catch(_){}}};document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[data-creator-site]');if(a)window.NaoyamanAnalytics.track('creator_site_visit',{target_site:a.dataset.creatorSite});});})();</script>
+<script defer src="./mina-measure.js"></script>
 </head>
 <body data-view="splash">
 
@@ -614,6 +616,7 @@
   </div>
   <div class="title-page title-page-author">
     <div class="title-author-link" id="openAuthor">作者</div>
+    <div data-mina-consent></div>
   </div>
 </div>
 
@@ -1105,30 +1108,19 @@ document.getElementById('toriCount').textContent = TORI.length;
 document.getElementById('shokubutsuCount').textContent = SHOKUBUTSU.length;
 document.getElementById('advancedCount').textContent = ADVANCED.length;
 
-const VIEW_TITLES = { splash:'スプラッシュ', title:'タイトル', author:'作者', history:'履歴', deck:'クイズ', mistakes:'まちがいノート', complete:'完了' };
-let lastTrackedViewKey = null;
-function viewKey(v){
-  if(v !== 'deck') return v;
-  const radical = current.radical || (current.queue[0] && current.queue[0].radical) || 'mixed';
-  return v + ':' + radical;
+// One public URL. The title lists the field guide, each deck is a quiz.
+function measure(name, values = {}) {
+  try { return window.minaTrack?.(name, values) === true; }
+  catch { return false; }
 }
-function trackPageView(v){
-  const key = viewKey(v);
-  if(key === lastTrackedViewKey) return;
-  lastTrackedViewKey = key;
-  if(typeof gtag !== 'function') return;
-  let label = VIEW_TITLES[v] || v;
-  let path = '/' + v;
-  if(v === 'deck'){
-    const radical = current.radical || (current.queue[0] && current.queue[0].radical) || '';
-    if(radical && LABELS[radical]){ label += '：' + LABELS[radical]; path += '/' + radical; }
+let guideOpened = false;
+function noteGuideOpen() {
+  if (!guideOpened && document.body.dataset.view === 'title') {
+    guideOpened = measure('encyclopedia_open');
   }
-  gtag('event', 'page_view', {
-    page_title: '花鳥風月、そして魚と虫｜' + label,
-    page_location: location.href.split('#')[0] + '#' + path,
-    page_path: path
-  });
 }
+window.addEventListener('mina:ready', noteGuideOpen);
+
 // --- おと（BGM・SE）まわり。外部音源は使わず、Web Audio APIでその場で鳴らす。 ---
 let audioEnabled = true;
 let audioCtx = null;
@@ -1237,7 +1229,7 @@ document.getElementById('soundToggle').addEventListener('keydown', (e)=>{
 function setView(v){
   document.body.dataset.view = v;
   window.scrollTo(0,0);
-  trackPageView(v);
+  if (v === 'title') noteGuideOpen();
   if(v === 'deck'){ if(audioEnabled) startBgm(); }
   else { stopBgm(); }
 }
@@ -1265,7 +1257,7 @@ function startDeck(radical){
     return;
   }
   analyticsPassComplete = false;
-  window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_start',{quiz_mode:'deck'});
+  measure('quiz_start');
   current.queue = remaining;
   current.pos = 0;
   setView('deck');
@@ -1394,7 +1386,6 @@ function renderCard(){
 
 function answer(item, picked, btn, choicesWrap){
   if(item.answered)return;
-  window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_answer',{});
   clearAllTimers();
   item.answered = true;
   item.everAnswered = true;
@@ -1413,7 +1404,6 @@ function answer(item, picked, btn, choicesWrap){
 
 function timeoutAnswer(item, choicesWrap){
   if(item.answered)return;
-  window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_timeout',{});
   clearAllTimers();
   item.answered = true;
   item.everAnswered = true;
@@ -1473,7 +1463,7 @@ document.getElementById('navPrev').addEventListener('click', ()=>{
 });
 
 function finishPass(){
-  if(!analyticsPassComplete){analyticsPassComplete=true;window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_complete',{});}
+  if(!analyticsPassComplete){analyticsPassComplete=true;measure('quiz_complete');}
   const lastItem = current.queue[current.queue.length-1];
   const wrongItems = crossWrongItems(lastItem.radical);
   if(wrongItems.length>0){
@@ -1501,7 +1491,7 @@ function renderMistakes(wrongItems){
     right.addEventListener('click', ()=>{
       current.radical = null;
       analyticsPassComplete = false;
-      window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_start',{quiz_mode:'retry'});
+      measure('quiz_start');
       current.queue = [item];
       current.pos = 0;
       item.answered = false;
@@ -1515,7 +1505,7 @@ function renderMistakes(wrongItems){
   document.getElementById('retryMistakesBtn').onclick = ()=>{
     current.radical = null;
     analyticsPassComplete = false;
-    window.NaoyamanAnalytics&&window.NaoyamanAnalytics.track('quiz_start',{quiz_mode:'retry'});
+    measure('quiz_start');
     current.queue = shuffle(wrongItems.slice());
     current.pos = 0;
     wrongItems.forEach(it=> it.answered=false);
@@ -1588,7 +1578,7 @@ document.getElementById('openHistoryTitle').addEventListener('click', ()=>{ rend
 document.getElementById('backFromHistory').addEventListener('click', ()=> setView('title'));
 
 
-// Title-screen sharing is deliberately separate from quiz, sound and analytics.
+// Count a successful share only. Never forward the URL or text.
 (() => {
   const url = 'https://djnaoyaman.github.io/sakanamushi/';
   const share = document.getElementById('shareSite');
@@ -1596,7 +1586,7 @@ document.getElementById('backFromHistory').addEventListener('click', ()=> setVie
   const status = document.getElementById('shareStatus');
   const manual = document.getElementById('shareManual');
   let busy = false;
-  async function run(kind){
+  async function run(kind, trusted){
     if(busy || document.body.dataset.view !== 'title') return;
     busy = true;
     for(const button of [share, copy]) button.setAttribute('aria-disabled', 'true');
@@ -1609,10 +1599,12 @@ document.getElementById('backFromHistory').addEventListener('click', ()=> setVie
           return;
         }
         await navigator.share({url});
+        if (trusted) measure('share', {method:'native'});
         status.textContent = '共有メニューでの操作を完了しました。';
       } else {
         if(typeof navigator.clipboard?.writeText !== 'function') throw new Error('Clipboard unavailable');
         await navigator.clipboard.writeText(url);
+        if (trusted) measure('share', {method:'copy_link'});
         status.textContent = 'リンクをコピーしました。';
       }
     } catch(error){
@@ -1627,8 +1619,8 @@ document.getElementById('backFromHistory').addEventListener('click', ()=> setVie
       for(const button of [share, copy]) button.setAttribute('aria-disabled', 'false');
     }
   }
-  share.addEventListener('click', () => run('share'));
-  copy.addEventListener('click', () => run('copy'));
+  share.addEventListener('click', e => run('share', e.isTrusted));
+  copy.addEventListener('click', e => run('copy', e.isTrusted));
 })();
 
 

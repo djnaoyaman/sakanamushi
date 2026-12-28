@@ -1,0 +1,35 @@
+{
+  "version": "2.1.0",
+  "site_url": "https://djnaoyaman.github.io/sakanamushi/",
+  "source_mode": "static",
+  "public_root": ".",
+  "analytics_mode": "consent",
+  "loader": "mina-measure.js",
+  "exclude": [
+    "tests",
+    "tools",
+    "scripts"
+  ],
+  "required_files": [
+    "index.html",
+    "sitemap.xml",
+    "robots.txt",
+    "mina-measure.js",
+    "site.webmanifest"
+  ],
+  "required_repo_files": [
+    ".github/workflows/profile-checks.yml",
+    "tests/icons-browser.cjs",
+    "tests/launch-browser.cjs",
+    "tests/mina-measure.cjs",
+    "tests/profile-browser.cjs",
+    "tests/share-browser.cjs"
+  ],
+  "live_samples": [
+    "mina-measure.js",
+    "site.webmanifest"
+  ],
+  "samples": [],
+  "interaction": "share",
+  "selector": "#shareSite"
+}

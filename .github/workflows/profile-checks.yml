@@ -32,6 +32,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Checkout is mounted from the hosted runner; trust only its exact worktree for these read-only Git commands.
+          test "$(pwd -P)" = "$GITHUB_WORKSPACE"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0="$GITHUB_WORKSPACE"
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           python3 .mina/risk.py --base "$BASE_SHA" --head "$HEAD_SHA"
           python3 - <<'PY'

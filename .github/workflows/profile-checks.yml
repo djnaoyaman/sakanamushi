@@ -8,6 +8,14 @@ jobs:
   profile:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
+    # Official Noble image, exact Playwright version used by the existing browser checks.
+    # Digest verified in the successful Kuranpo native browser job 160949604420.
+    container:
+      image: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+      options: --shm-size=1g
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,9 +24,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: |
+      - name: Install the same pinned Node Playwright package
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Verify OS, Playwright and browser revision before tests
+        run: |
+          source /etc/os-release
+          test "$VERSION_ID" = "24.04"
+          node <<'NODE'
+          const assert = require('node:assert/strict');
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const { chromium } = require('playwright');
+          assert.equal(require('playwright/package.json').version, '1.56.1');
+          assert.equal(process.env.PLAYWRIGHT_BROWSERS_PATH, '/ms-playwright');
+          const core = path.dirname(require.resolve('playwright-core'));
+          const builds = JSON.parse(fs.readFileSync(path.join(core, 'browsers.json'), 'utf8')).browsers;
+          for (const name of ['chromium', 'chromium-headless-shell']) {
+            const build = builds.find(item => item.name === name);
+            assert.ok(build, name);
+            const dir = path.join('/ms-playwright', name.replace(/-/g, '_') + '-' + build.revision);
+            assert.ok(fs.statSync(dir).isDirectory(), dir);
+            console.log(name, build.browserVersion, build.revision, dir);
+          }
+          fs.accessSync(chromium.executablePath(), fs.constants.X_OK);
+          NODE
+      - name: Run all existing site browser checks
+        run: |
           python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/profile-http.log 2>&1 &
           node tests/profile-browser.cjs
           node tests/launch-browser.cjs
